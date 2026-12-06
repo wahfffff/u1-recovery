@@ -8,7 +8,11 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`: the cross toolchain that comes with 24.04+
+    # unpacks gcc's own headers but not the aarch64 libc ones, and the resulting
+    # error is `/usr/include/stdint.h: no such file for bits/libc-header-start.h`
+    # — which reads like a source problem and is not one.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -21,7 +25,17 @@ jobs:
       - name: Cross toolchain
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross
+
+      # The one thing worth checking before the real build: that the compiler
+      # can find the *target's* libc headers. When it cannot, it silently falls
+      # back to the host's, and the failure surfaces 800 lines later in a file
+      # nobody edited.
+      - name: Toolchain can find its own headers
+        run: |
+          aarch64-linux-gnu-gcc -dumpmachine
+          echo '#include <stdio.h>' | aarch64-linux-gnu-gcc -E -x c - >/dev/null
+          echo "target headers ok"
 
       - name: Build
         run: sh build.sh
