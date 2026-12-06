@@ -1,6 +1,6 @@
 # U1 Recovery
 
-A recovery UI for the MT6750 "U1" (`0123456789ABCDEF`, 480x800, A-only, no A/B),
+A recovery UI for the MT6750 "U1" ( 480x800, A-only, no A/B),
 built from scratch: the stock kernel and `recovery_dtbo` stay, only the ramdisk
 is replaced.
 
