@@ -1,0 +1,14 @@
+# Everything that is compiled or executed is LF.  A CRLF in build.sh fails on the
+# device in a way that reads like a missing file, and the cross compiler does not
+# care enough to warn about the C sources.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+
+*.img binary
+*.bin binary

@@ -1,0 +1,43 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The host tests are the only place the decision logic runs at all: the
+      # device has no shell, so nothing in sysroot.c or sparse.c can be exercised
+      # on the hardware this recovery exists for.
+      - name: Host tests
+        run: sh tests/run_tests.sh
+
+      - name: Cross toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+      - name: Build
+        run: sh build.sh
+
+      # A build that produced an x86-64 binary would still exit zero, so the
+      # artifact is checked for its machine before it is uploaded.
+      - name: Check the binary
+        run: |
+          file build/u1recovery
+          aarch64-linux-gnu-readelf -h build/u1recovery | grep -q 'Machine:.*AArch64'
+          aarch64-linux-gnu-readelf -d build/u1recovery | grep -qi 'no dynamic section' \
+            && echo "static: no dynamic section" \
+            || { echo "not static"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: u1recovery
+          path: build/u1recovery
+          if-no-files-found: error
